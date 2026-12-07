@@ -26,6 +26,7 @@
 - Weekends and public holidays count as leave days
 - The number of leave days left is checked when the request is submitted, not when it's approved
 - Only annual leave is supported for now
+- Deleting an employee also deletes their leave requests and balance; there is no delete-employee endpoint.
 
 ## Status
 - Day 1: design and repo setup
