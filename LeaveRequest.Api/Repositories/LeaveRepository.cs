@@ -1,0 +1,31 @@
+using LeaveRequestApi.Models;
+using LeaveRequestApi.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace LeaveRequestApi.Repositories
+{
+    public class LeaveRepository : ILeaveRepository
+    {
+        private readonly LeaveDbContext _context;
+
+        public LeaveRepository(LeaveDbContext context)
+        {
+            _context = context;
+        }
+        public async Task AddRequestAsync(LeaveRequest leaveRequest)
+        {
+            await _context.LeaveRequests.AddAsync(leaveRequest);
+            await _context.SaveChangesAsync();
+        }
+
+        public Task<bool> EmployeeExistsAsync(int employeeId)
+        {
+            return _context.Employees.AnyAsync(e => e.EmployeeId == employeeId);
+        }
+
+        public Task<LeaveBalance?> GetBalanceAsync(int employeeId)
+        {
+            return _context.LeaveBalances.FirstOrDefaultAsync(b => b.EmployeeId == employeeId);
+        }
+    }
+}
