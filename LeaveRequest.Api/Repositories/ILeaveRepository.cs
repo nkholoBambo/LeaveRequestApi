@@ -1,4 +1,5 @@
 using LeaveRequestApi.Models;
+using LeaveRequestApi.Repositories;
 
 namespace LeaveRequestApi.Repositories;
 
@@ -7,4 +8,6 @@ public interface ILeaveRepository
     Task<bool> EmployeeExistsAsync(int employeeId);
     Task<LeaveBalance?> GetBalanceAsync(int employeeId);
     Task AddRequestAsync(LeaveRequest leaveRequest);
+
+    Task<IEnumerable<LeaveRequest>> GetRequestsByEmployeeAsync(int employeeId);
 }

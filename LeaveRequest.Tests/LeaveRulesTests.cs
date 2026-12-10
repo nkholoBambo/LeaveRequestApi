@@ -1,3 +1,4 @@
+using LeaveRequestApi.Models;
 using LeaveRequestApi.Services;
 
 namespace LeaveRequestApi.Tests;
@@ -31,5 +32,60 @@ public class LeaveRulesTests
     {
         var actualResult = LeaveRules.HasEnoughBalance(remainingDays, DateOnly.Parse(startDate), DateOnly.Parse(endDate));
         Assert.Equal(expectedResult, actualResult);
+    }
+
+    [Theory]
+    [InlineData("2026-12-01", "2026-12-03", "2026-12-03", "2026-12-05", true)]
+    [InlineData("2026-12-01", "2026-12-03", "2026-12-04", "2026-12-06", false)]
+    [InlineData("2026-12-01", "2026-12-03", "2026-11-29", "2026-12-01", true)]
+    [InlineData("2026-12-01", "2026-12-03", "2026-11-30", "2026-11-30", false)]
+    [InlineData("2026-12-01", "2026-12-03", "2026-11-30", "2026-12-05", true)]
+    [InlineData("2026-12-01", "2026-12-03", "2026-12-01", "2026-12-03", true)]
+    [InlineData("2026-12-01", "2026-12-03", "2026-12-02", "2026-12-02", true)]
+    public void Overlaps_ReturnsExpectedResult(string startA, string endA, string startB, string endB, bool expected)
+    {
+        var actual = LeaveRules.Overlaps(
+            DateOnly.Parse(startA),
+            DateOnly.Parse(endA),
+            DateOnly.Parse(startB),
+            DateOnly.Parse(endB));
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData(LeaveStatus.Pending, true)]
+    [InlineData(LeaveStatus.Approved, true)]
+    [InlineData(LeaveStatus.Rejected, false)]
+    public void HasOverlap_ReturnsExpectedResult_ForExistingRequestStatus(LeaveStatus existingStatus, bool expected)
+    {
+        var existingRequests = new List<LeaveRequest>
+        {
+            new LeaveRequest
+            {
+                StartDate = new DateOnly(2026, 12, 1),
+                EndDate = new DateOnly(2026, 12, 3),
+                Status = existingStatus
+            }
+        };
+
+        var newStartDate = new DateOnly(2026, 12, 2);
+        var newEndDate = new DateOnly(2026, 12, 4);
+
+        var actual = LeaveRules.HasOverlap(existingRequests, newStartDate, newEndDate);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void HasOverlap_ReturnsFalse_WhenThereAreNoExistingRequests()
+    {
+        var existingRequests = new List<LeaveRequest>();
+        var newStartDate = new DateOnly(2026, 12, 2);
+        var newEndDate = new DateOnly(2026, 12, 4);
+
+        var actual = LeaveRules.HasOverlap(existingRequests, newStartDate, newEndDate);
+
+        Assert.False(actual);
     }
 }

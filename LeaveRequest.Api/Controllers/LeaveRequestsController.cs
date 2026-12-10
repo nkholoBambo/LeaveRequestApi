@@ -41,6 +41,12 @@ public class LeaveRequestsController : ControllerBase
             return BadRequest("Insufficient leave balance.");
         }
 
+        var existingRequests = await _leaveRepository.GetRequestsByEmployeeAsync(request.EmployeeId);
+        if (LeaveRules.HasOverlap(existingRequests, request.StartDate, request.EndDate))
+        {
+            return Conflict("Leave request overlaps with an existing pending or approved request.");
+        }
+
         var leaveRequest = new LeaveRequestEntity
         {
             EmployeeId = request.EmployeeId,
