@@ -27,6 +27,9 @@
 - The number of leave days left is checked when the request is submitted, not when it's approved
 - Only annual leave is supported for now
 - Deleting an employee also deletes their leave requests and balance; there is no delete-employee endpoint.
+- Overlap validation currently runs in application code before saving, so simultaneous requests for overlapping dates can both succeed if neither has been persisted yet. Enforcing a database-level constraint or transaction would protect against concurrent writes
+- **Leave balance checked at request creation, not approval:** A request is validated against the employee's remaining leave balance when submitted rather than deducted or re-checked at approval time, so multiple pending requests can exceed the remaining balance before approval.
+- **Concurrent overlapping requests:** Two leave requests for overlapping dates submitted at nearly the same time can both pass the overlap check before either request is saved to the database; in production, this would be prevented with a database constraint or transaction.
 
 ## Status
 - Day 1: design and repo setup

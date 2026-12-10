@@ -28,11 +28,11 @@ namespace LeaveRequestApi.Repositories
             return _context.LeaveBalances.FirstOrDefaultAsync(b => b.EmployeeId == employeeId);
         }
 
-        //We can delete later
         public async Task<IEnumerable<LeaveRequest>> GetRequestsByEmployeeAsync(int employeeId)
         {
             return await _context.LeaveRequests
                 .Where(r => r.EmployeeId == employeeId)
+                .AsNoTracking()
                 .ToListAsync();
         }
     }

@@ -251,4 +251,41 @@ public class LeaveRequestsControllerTests
         Assert.IsType<BadRequestObjectResult>(actionResult.Result);
         Assert.Empty(fakeRepo.SavedRequests);
     }
+
+    [Fact]
+    public async Task Create_Returns201_AndSavesRequest_WhenRequestIsValid()
+    {
+        var fakeRepo = new FakeLeaveRepository();
+        fakeRepo.ExistingEmployeeIds.Add(1);
+        fakeRepo.Balances.Add(new LeaveBalance
+        {
+            EmployeeId = 1,
+            RemainingLeaveDays = 5
+        });
+
+        var controller = new LeaveRequestsController(fakeRepo);
+        var employeeId = 1;
+        var startDate = new DateOnly(2026, 12, 1);
+        var endDate = new DateOnly(2026, 12, 3);
+
+        var request = new CreateLeaveRequestDto
+        {
+            EmployeeId = employeeId,
+            StartDate = startDate,
+            EndDate = endDate
+        };
+
+        var actionResult = await controller.Create(request);
+
+        var objectResult = Assert.IsType<ObjectResult>(actionResult.Result);
+        Assert.Equal(201, objectResult.StatusCode);
+
+        var response = Assert.IsType<LeaveRequestResponse>(objectResult.Value);
+        Assert.Equal(employeeId, response.EmployeeId);
+        Assert.Equal(startDate, response.StartDate);
+        Assert.Equal(endDate, response.EndDate);
+        Assert.Equal(LeaveStatus.Pending.ToString(), response.Status);
+
+        Assert.Single(fakeRepo.SavedRequests);
+    }
 }

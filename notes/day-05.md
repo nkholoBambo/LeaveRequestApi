@@ -39,3 +39,11 @@
 12. Status: 409 Conflict, Saved: No, the new request overlaps an active Pending request
 13. Status: 201 Created, Saved: Yes, the existing rejected request is ignored by the overlap check, so there is no active conflict blocking the new request
 14. Status: 400 Bad Request, Saved: No, the employee only has 2 days of balance for a 3 day request
+
+
+
+- Date overlap checks use inclusive bounds so shared start/end days count as conflicts, while requests starting the day after or ending the day before pass.
+- HasOverlap ignores Rejected requests so declined dates don't block new ones, and the real repository query filters by EmployeeId so one employee doesn't block another.
+- A 409 Conflict means the request is valid on its own but clashes with existing server state, whereas a 400 Bad Request means the request itself is invalid or unaffordable.
+- The balance-beats-overlap test exists to lock in check order: if someone swaps overlap before balance, an unaffordable overlapping request returns 409 instead of 400.
+- Overlap validation in app code still has a concurrency gap when two requests arrive together, which is documented as a README limitation for a DB constraint or transaction.
