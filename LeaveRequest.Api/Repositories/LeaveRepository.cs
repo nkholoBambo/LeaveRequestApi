@@ -35,5 +35,16 @@ namespace LeaveRequestApi.Repositories
                 .AsNoTracking()
                 .ToListAsync();
         }
+
+        public async Task<LeaveRequest?> GetRequestByIdAsync(int requestId)
+        {
+            return await _context.LeaveRequests
+                .FirstOrDefaultAsync(r => r.LeaveRequestId == requestId);
+        }
+
+        public async Task SaveChangesAsync()
+        {
+            await _context.SaveChangesAsync();
+        }
     }
 }

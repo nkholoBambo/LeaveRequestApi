@@ -9,6 +9,7 @@ public class FakeLeaveRepository : ILeaveRepository
     public List<LeaveBalance> Balances { get; } = new();
     public List<LeaveRequest> Requests { get; } = new();
     public List<LeaveRequest> SavedRequests { get; } = new();
+    public int SaveChangesCallCount { get; private set; }
 
     public Task<bool> EmployeeExistsAsync(int employeeId)
     {
@@ -34,5 +35,17 @@ public class FakeLeaveRepository : ILeaveRepository
             .ToList();
 
         return Task.FromResult(matchingRequests);
+    }
+
+    public Task<LeaveRequest?> GetRequestByIdAsync(int requestId)
+    {
+        var request = Requests.FirstOrDefault(r => r.LeaveRequestId == requestId);
+        return Task.FromResult(request);
+    }
+
+    public Task SaveChangesAsync()
+    {
+        SaveChangesCallCount++;
+        return Task.CompletedTask;
     }
 }
