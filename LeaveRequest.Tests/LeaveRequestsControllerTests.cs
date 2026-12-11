@@ -9,6 +9,37 @@ namespace LeaveRequestApi.Tests.Controllers;
 
 public class LeaveRequestsControllerTests
 {
+    private static (LeaveRequestsController controller, FakeLeaveRepository fakeRepo, LeaveRequestEntity request) CreateScenario(
+        int balance = 5,
+        LeaveStatus status = LeaveStatus.Pending,
+        int requestId = 10,
+        int employeeId = 1)
+    {
+        var fakeRepo = new FakeLeaveRepository();
+        fakeRepo.ExistingEmployeeIds.Add(employeeId);
+        fakeRepo.Balances.Add(new LeaveBalance
+        {
+            EmployeeId = employeeId,
+            RemainingLeaveDays = balance
+        });
+
+        var request = new LeaveRequestEntity
+        {
+            LeaveRequestId = requestId,
+            EmployeeId = employeeId,
+            StartDate = new DateOnly(2026, 12, 1),
+            EndDate = new DateOnly(2026, 12, 3),
+            Status = status
+        };
+
+        fakeRepo.Requests.Add(request);
+        var controller = new LeaveRequestsController(fakeRepo);
+        return (controller, fakeRepo, request);
+    }
+
+    private static int GetBalance(FakeLeaveRepository fakeRepo, int employeeId = 1) =>
+        fakeRepo.Balances.Single(b => b.EmployeeId == employeeId).RemainingLeaveDays;
+
     [Fact]
     public async Task Create_Returns400_WhenEndDateIsEarlierThanStartDate()
     {
@@ -101,11 +132,14 @@ public class LeaveRequestsControllerTests
         });
 
         var controller = new LeaveRequestsController(fakeRepo);
+        var employeeId = 1;
+        var startDate = new DateOnly(2026, 12, 1);
+        var endDate = new DateOnly(2026, 12, 3);
         var dto = new CreateLeaveRequestDto
         {
-            EmployeeId = 1,
-            StartDate = new DateOnly(2026, 12, 1),
-            EndDate = new DateOnly(2026, 12, 3)
+            EmployeeId = employeeId,
+            StartDate = startDate,
+            EndDate = endDate
         };
 
         var actionResult = await controller.Create(dto);
@@ -114,14 +148,17 @@ public class LeaveRequestsControllerTests
         Assert.Equal(201, objectResult.StatusCode);
 
         var response = Assert.IsType<LeaveRequestResponse>(objectResult.Value);
+        Assert.Equal(employeeId, response.EmployeeId);
+        Assert.Equal(startDate, response.StartDate);
+        Assert.Equal(endDate, response.EndDate);
         Assert.Equal("Pending", response.Status);
 
         var saved = Assert.Single(fakeRepo.SavedRequests);
-        Assert.Equal(1, saved.EmployeeId);
-        Assert.Equal(new DateOnly(2026, 12, 1), saved.StartDate);
-        Assert.Equal(new DateOnly(2026, 12, 3), saved.EndDate);
+        Assert.Equal(employeeId, saved.EmployeeId);
+        Assert.Equal(startDate, saved.StartDate);
+        Assert.Equal(endDate, saved.EndDate);
         Assert.Equal(LeaveStatus.Pending, saved.Status);
-        Assert.Equal(5, fakeRepo.Balances.Single(b => b.EmployeeId == 1).RemainingLeaveDays);
+        Assert.Equal(5, GetBalance(fakeRepo, employeeId));
     }
 
     [Fact]
@@ -216,7 +253,7 @@ public class LeaveRequestsControllerTests
         Assert.Equal(new DateOnly(2026, 12, 2), saved.StartDate);
         Assert.Equal(new DateOnly(2026, 12, 4), saved.EndDate);
         Assert.Equal(LeaveStatus.Pending, saved.Status);
-        Assert.Equal(5, fakeRepo.Balances.Single(b => b.EmployeeId == 1).RemainingLeaveDays);
+        Assert.Equal(5, GetBalance(fakeRepo));
     }
 
     [Fact]
@@ -253,14 +290,14 @@ public class LeaveRequestsControllerTests
     }
 
     [Fact]
-    public async Task Create_Returns201_AndSavesRequest_WhenRequestIsValid()
+    public async Task Create_Returns201_WhenBalanceExactlyCoversRequest()
     {
         var fakeRepo = new FakeLeaveRepository();
         fakeRepo.ExistingEmployeeIds.Add(1);
         fakeRepo.Balances.Add(new LeaveBalance
         {
             EmployeeId = 1,
-            RemainingLeaveDays = 5
+            RemainingLeaveDays = 3
         });
 
         var controller = new LeaveRequestsController(fakeRepo);
@@ -286,6 +323,131 @@ public class LeaveRequestsControllerTests
         Assert.Equal(endDate, response.EndDate);
         Assert.Equal(LeaveStatus.Pending.ToString(), response.Status);
 
-        Assert.Single(fakeRepo.SavedRequests);
+        var saved = Assert.Single(fakeRepo.SavedRequests);
+        Assert.Equal(employeeId, saved.EmployeeId);
+        Assert.Equal(startDate, saved.StartDate);
+        Assert.Equal(endDate, saved.EndDate);
+        Assert.Equal(LeaveStatus.Pending, saved.Status);
+        Assert.Equal(3, GetBalance(fakeRepo, employeeId));
+    }
+
+    // Case 1: Approve Pending 3-day request, balance 5 -> 200 Ok, Approved, balance 2, SaveChanges = 1
+    [Fact]
+    public async Task Approve_PendingThreeDayRequest_WithBalanceFive_ReturnsOkAndDeductsBalance()
+    {
+        var (controller, fakeRepo, request) = CreateScenario(balance: 5, status: LeaveStatus.Pending);
+
+        var actionResult = await controller.Approve(request.LeaveRequestId);
+
+        var okResult = Assert.IsType<OkObjectResult>(actionResult.Result);
+        var response = Assert.IsType<LeaveRequestResponse>(okResult.Value);
+        Assert.Equal("Approved", response.Status);
+        Assert.Equal(LeaveStatus.Approved, request.Status);
+        Assert.Equal(2, GetBalance(fakeRepo));
+        Assert.Equal(1, fakeRepo.SaveChangesCallCount);
+    }
+
+    // Case 2: Reject Pending 3-day request, balance 5 -> 200 Ok, Rejected, balance 5, SaveChanges = 1
+    [Fact]
+    public async Task Reject_PendingThreeDayRequest_WithBalanceFive_ReturnsOkAndKeepsBalance()
+    {
+        var (controller, fakeRepo, request) = CreateScenario(balance: 5, status: LeaveStatus.Pending);
+
+        var actionResult = await controller.Reject(request.LeaveRequestId);
+
+        var okResult = Assert.IsType<OkObjectResult>(actionResult.Result);
+        var response = Assert.IsType<LeaveRequestResponse>(okResult.Value);
+        Assert.Equal("Rejected", response.Status);
+        Assert.Equal(LeaveStatus.Rejected, request.Status);
+        Assert.Equal(5, GetBalance(fakeRepo));
+        Assert.Equal(1, fakeRepo.SaveChangesCallCount);
+    }
+
+    // Cases 3 & 5: Approve already-decided request (Approved or Rejected) -> 409 Conflict, status unchanged, balance 5, SaveChanges = 0
+    [Theory]
+    [InlineData(LeaveStatus.Approved)]
+    [InlineData(LeaveStatus.Rejected)]
+    public async Task Approve_AlreadyDecidedRequest_ReturnsConflictWithoutChangingState(LeaveStatus decidedStatus)
+    {
+        var (controller, fakeRepo, request) = CreateScenario(balance: 5, status: decidedStatus);
+
+        var actionResult = await controller.Approve(request.LeaveRequestId);
+
+        Assert.IsType<ConflictObjectResult>(actionResult.Result);
+        Assert.Equal(decidedStatus, request.Status);
+        Assert.Equal(5, GetBalance(fakeRepo));
+        Assert.Equal(0, fakeRepo.SaveChangesCallCount);
+    }
+
+    // Cases 4 & 6: Reject already-decided request (Approved or Rejected) -> 409 Conflict, status unchanged, balance 5, SaveChanges = 0
+    [Theory]
+    [InlineData(LeaveStatus.Approved)]
+    [InlineData(LeaveStatus.Rejected)]
+    public async Task Reject_AlreadyDecidedRequest_ReturnsConflictWithoutChangingState(LeaveStatus decidedStatus)
+    {
+        var (controller, fakeRepo, request) = CreateScenario(balance: 5, status: decidedStatus);
+
+        var actionResult = await controller.Reject(request.LeaveRequestId);
+
+        Assert.IsType<ConflictObjectResult>(actionResult.Result);
+        Assert.Equal(decidedStatus, request.Status);
+        Assert.Equal(5, GetBalance(fakeRepo));
+        Assert.Equal(0, fakeRepo.SaveChangesCallCount);
+    }
+
+    // Case 7: Approve non-existent id 999 with employee balance 5 -> 404 NotFound, balance stays 5, SaveChanges = 0
+    [Fact]
+    public async Task Approve_NonExistentRequestId_ReturnsNotFoundAndLeavesBalanceUnchanged()
+    {
+        var (controller, fakeRepo, _) = CreateScenario(balance: 5, status: LeaveStatus.Pending);
+
+        var actionResult = await controller.Approve(999);
+
+        Assert.IsType<NotFoundObjectResult>(actionResult.Result);
+        Assert.Equal(5, GetBalance(fakeRepo));
+        Assert.Equal(0, fakeRepo.SaveChangesCallCount);
+    }
+
+    // Case 8: Reject non-existent id 999 with employee balance 5 -> 404 NotFound, balance stays 5, SaveChanges = 0
+    [Fact]
+    public async Task Reject_NonExistentRequestId_ReturnsNotFoundAndLeavesBalanceUnchanged()
+    {
+        var (controller, fakeRepo, _) = CreateScenario(balance: 5, status: LeaveStatus.Pending);
+
+        var actionResult = await controller.Reject(999);
+
+        Assert.IsType<NotFoundObjectResult>(actionResult.Result);
+        Assert.Equal(5, GetBalance(fakeRepo));
+        Assert.Equal(0, fakeRepo.SaveChangesCallCount);
+    }
+
+    // Case 9: Approve Pending 3-day request when balance is 2 -> 409 Conflict, stays Pending, balance stays 2, SaveChanges = 0
+    [Fact]
+    public async Task Approve_PendingThreeDayRequest_WithInsufficientBalanceTwo_ReturnsConflictAndKeepsPending()
+    {
+        var (controller, fakeRepo, request) = CreateScenario(balance: 2, status: LeaveStatus.Pending);
+
+        var actionResult = await controller.Approve(request.LeaveRequestId);
+
+        Assert.IsType<ConflictObjectResult>(actionResult.Result);
+        Assert.Equal(LeaveStatus.Pending, request.Status);
+        Assert.Equal(2, GetBalance(fakeRepo));
+        Assert.Equal(0, fakeRepo.SaveChangesCallCount);
+    }
+
+    // Case 10: Approve Pending 3-day request when balance is exact 3 -> 200 Ok, Approved, balance becomes 0, SaveChanges = 1
+    [Fact]
+    public async Task Approve_PendingThreeDayRequest_WithExactBalanceThree_ReturnsOkAndLeavesZeroBalance()
+    {
+        var (controller, fakeRepo, request) = CreateScenario(balance: 3, status: LeaveStatus.Pending);
+
+        var actionResult = await controller.Approve(request.LeaveRequestId);
+
+        var okResult = Assert.IsType<OkObjectResult>(actionResult.Result);
+        var response = Assert.IsType<LeaveRequestResponse>(okResult.Value);
+        Assert.Equal("Approved", response.Status);
+        Assert.Equal(LeaveStatus.Approved, request.Status);
+        Assert.Equal(0, GetBalance(fakeRepo));
+        Assert.Equal(1, fakeRepo.SaveChangesCallCount);
     }
 }

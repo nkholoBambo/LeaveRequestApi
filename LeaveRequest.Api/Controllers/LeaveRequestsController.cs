@@ -3,6 +3,7 @@ using LeaveRequestApi.Repositories;
 using LeaveRequestApi.Services;
 using Microsoft.AspNetCore.Mvc;
 using LeaveRequestEntity = LeaveRequestApi.Models.LeaveRequest;
+using LeaveRequestApi.Models;
 
 namespace LeaveRequestApi.Controllers;
 
@@ -66,5 +67,72 @@ public class LeaveRequestsController : ControllerBase
         };
 
         return StatusCode(201, response);
+    }
+
+    [HttpPost("{id:int}/approve")]
+    public async Task<ActionResult<LeaveRequestResponse>> Approve(int id)
+    {
+        var leaveRequest = await _leaveRepository.GetRequestByIdAsync(id);
+        if (leaveRequest is null)
+        {
+            return NotFound($"Leave request with ID {id} was not found.");
+        }
+
+        if (!LeaveRules.CanBeDecided(leaveRequest.Status))
+        {
+            return Conflict("Leave request has already been decided.");
+        }
+
+        var balance = await _leaveRepository.GetBalanceAsync(leaveRequest.EmployeeId);
+        if (balance is null || !LeaveRules.HasEnoughBalance(balance.RemainingLeaveDays, leaveRequest.StartDate, leaveRequest.EndDate))
+        {
+            return Conflict("Leave balance no longer covers this leave request.");
+        }
+
+        var days = LeaveRules.CountDays(leaveRequest.StartDate, leaveRequest.EndDate);
+        leaveRequest.Status = LeaveStatus.Approved;
+        balance.RemainingLeaveDays -= days;
+
+        await _leaveRepository.SaveChangesAsync();
+
+        var response = new LeaveRequestResponse
+        {
+            LeaveRequestId = leaveRequest.LeaveRequestId,
+            EmployeeId = leaveRequest.EmployeeId,
+            StartDate = leaveRequest.StartDate,
+            EndDate = leaveRequest.EndDate,
+            Status = leaveRequest.Status.ToString()
+        };
+
+        return Ok(response);
+    }
+
+    [HttpPost("{id:int}/reject")]
+    public async Task<ActionResult<LeaveRequestResponse>> Reject(int id)
+    {
+        var leaveRequest = await _leaveRepository.GetRequestByIdAsync(id);
+        if (leaveRequest is null)
+        {
+            return NotFound($"Leave request with ID {id} was not found.");
+        }
+
+        if (!LeaveRules.CanBeDecided(leaveRequest.Status))
+        {
+            return Conflict("Leave request has already been decided.");
+        }
+
+        leaveRequest.Status = LeaveStatus.Rejected;
+        await _leaveRepository.SaveChangesAsync();
+
+        var response = new LeaveRequestResponse
+        {
+            LeaveRequestId = leaveRequest.LeaveRequestId,
+            EmployeeId = leaveRequest.EmployeeId,
+            StartDate = leaveRequest.StartDate,
+            EndDate = leaveRequest.EndDate,
+            Status = leaveRequest.Status.ToString()
+        };
+
+        return Ok(response);
     }
 }
