@@ -31,5 +31,10 @@
 - **Leave balance checked at request creation, not approval:** A request is validated against the employee's remaining leave balance when submitted rather than deducted or re-checked at approval time, so multiple pending requests can exceed the remaining balance before approval.
 - **Concurrent overlapping requests:** Two leave requests for overlapping dates submitted at nearly the same time can both pass the overlap check before either request is saved to the database; in production, this would be prevented with a database constraint or transaction.
 
+## Limitations Day 6
+
+- **Balance checks at submission and approval:** Leave balance is checked when a request is submitted and re-checked when it is approved. If another approval used up days in between and the balance no longer covers the request, approval returns `409 Conflict` without deducting balance or changing the request status.
+- **No concurrency protection:** Two managers approving the same request simultaneously could both pass validation before either change is saved. Real systems use a concurrency token or transaction to prevent race conditions.
+
 ## Status
 - Day 1: design and repo setup
