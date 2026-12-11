@@ -88,4 +88,16 @@ public class LeaveRulesTests
 
         Assert.False(actual);
     }
+
+    [Theory]
+    [InlineData(LeaveStatus.Pending, true)]
+    [InlineData(LeaveStatus.Approved, false)]
+    [InlineData(LeaveStatus.Rejected, false)]
+    public void CanBeDecided_ReturnsExpectedResult_ForStatus(LeaveStatus status, bool expected)
+    {
+        var actual = LeaveRules.CanBeDecided(status);
+
+        Assert.Equal(expected, actual);
+    }
+
 }

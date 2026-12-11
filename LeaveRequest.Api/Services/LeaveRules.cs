@@ -38,5 +38,10 @@ namespace LeaveRequestApi.Services
             }
             return false;
         }
+
+        public static bool CanBeDecided(LeaveStatus status)
+        {
+            return status == LeaveStatus.Pending;
+        }
     }
 }
