@@ -57,14 +57,7 @@ public class LeaveRequestsController : ControllerBase
 
         await _leaveRepository.AddRequestAsync(leaveRequest);
 
-        var response = new LeaveRequestResponse
-        {
-            LeaveRequestId = leaveRequest.LeaveRequestId,
-            EmployeeId = leaveRequest.EmployeeId,
-            StartDate = leaveRequest.StartDate,
-            EndDate = leaveRequest.EndDate,
-            Status = leaveRequest.Status.ToString()
-        };
+        var response = MapToResponse(leaveRequest);
 
         return StatusCode(201, response);
     }
@@ -95,14 +88,7 @@ public class LeaveRequestsController : ControllerBase
 
         await _leaveRepository.SaveChangesAsync();
 
-        var response = new LeaveRequestResponse
-        {
-            LeaveRequestId = leaveRequest.LeaveRequestId,
-            EmployeeId = leaveRequest.EmployeeId,
-            StartDate = leaveRequest.StartDate,
-            EndDate = leaveRequest.EndDate,
-            Status = leaveRequest.Status.ToString()
-        };
+        var response = MapToResponse(leaveRequest);
 
         return Ok(response);
     }
@@ -124,14 +110,7 @@ public class LeaveRequestsController : ControllerBase
         leaveRequest.Status = LeaveStatus.Rejected;
         await _leaveRepository.SaveChangesAsync();
 
-        var response = new LeaveRequestResponse
-        {
-            LeaveRequestId = leaveRequest.LeaveRequestId,
-            EmployeeId = leaveRequest.EmployeeId,
-            StartDate = leaveRequest.StartDate,
-            EndDate = leaveRequest.EndDate,
-            Status = leaveRequest.Status.ToString()
-        };
+        var response = MapToResponse(leaveRequest);
 
         return Ok(response);
     }
@@ -142,8 +121,6 @@ public class LeaveRequestsController : ControllerBase
         var leaveRequests = await _leaveRepository.GetRequestsAsync(employeeId, status);
 
         var response = leaveRequests.Select(MapToResponse);
-
-
 
         return Ok(response);
     }
