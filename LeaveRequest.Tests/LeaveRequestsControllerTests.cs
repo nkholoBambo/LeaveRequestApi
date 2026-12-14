@@ -2,6 +2,7 @@ using LeaveRequestApi.Controllers;
 using LeaveRequestApi.Dtos;
 using LeaveRequestApi.Models;
 using LeaveRequestApi.Tests.Fakes;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using LeaveRequestEntity = LeaveRequestApi.Models.LeaveRequest;
 
@@ -40,7 +41,7 @@ public class LeaveRequestsControllerTests
     private static (LeaveRequestsController controller, FakeLeaveRepository fakeRepo) CreateListScenario()
     {
         var fakeRepo = new FakeLeaveRepository();
-        
+
         var request1 = new LeaveRequestEntity
         {
             LeaveRequestId = 1,
@@ -124,7 +125,9 @@ public class LeaveRequestsControllerTests
 
         var actionResult = await controller.Create(dto);
 
-        Assert.IsType<NotFoundObjectResult>(actionResult.Result);
+        var notFoundResult = Assert.IsType<NotFoundObjectResult>(actionResult.Result);
+        var problem = Assert.IsType<ProblemDetails>(notFoundResult.Value);
+        Assert.Equal(StatusCodes.Status404NotFound, problem.Status);
         Assert.Empty(fakeRepo.SavedRequests);
     }
 
@@ -168,7 +171,9 @@ public class LeaveRequestsControllerTests
 
         var actionResult = await controller.Create(dto);
 
-        Assert.IsType<BadRequestObjectResult>(actionResult.Result);
+        var badRequestResult = Assert.IsType<BadRequestObjectResult>(actionResult.Result);
+        var problem = Assert.IsType<ProblemDetails>(badRequestResult.Value);
+        Assert.Equal(StatusCodes.Status400BadRequest, problem.Status);
         Assert.Empty(fakeRepo.SavedRequests);
     }
 
@@ -425,7 +430,9 @@ public class LeaveRequestsControllerTests
 
         var actionResult = await controller.Approve(request.LeaveRequestId);
 
-        Assert.IsType<ConflictObjectResult>(actionResult.Result);
+        var conflictResult = Assert.IsType<ConflictObjectResult>(actionResult.Result);
+        var problem = Assert.IsType<ProblemDetails>(conflictResult.Value);
+        Assert.Equal(StatusCodes.Status409Conflict, problem.Status);
         Assert.Equal(decidedStatus, request.Status);
         Assert.Equal(5, GetBalance(fakeRepo));
         Assert.Equal(0, fakeRepo.SaveChangesCallCount);
@@ -503,7 +510,6 @@ public class LeaveRequestsControllerTests
         Assert.Equal(1, fakeRepo.SaveChangesCallCount);
     }
 
-
     [Theory]
     // Case 1: With no employeeId or status filter applied, all five stored requests match
     [InlineData(null, null, new[] { 1, 2, 3, 4, 5 })]
@@ -520,9 +526,9 @@ public class LeaveRequestsControllerTests
     // Case 7: No requests match Employee 3, so an empty list is returned
     [InlineData(3, null, new int[] { })]
     public async Task GetAll_ReturnsExpectedRequestIds_ForFilterCombination(
-    int? employeeId,
-    LeaveStatus? status,
-    int[] expectedIds)
+        int? employeeId,
+        LeaveStatus? status,
+        int[] expectedIds)
     {
         var (controller, _) = CreateListScenario();
 
@@ -551,5 +557,4 @@ public class LeaveRequestsControllerTests
         Assert.Equal(new DateOnly(2026, 12, 7), response.EndDate);
         Assert.Equal("Approved", response.Status);
     }
-
 }

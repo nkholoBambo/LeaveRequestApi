@@ -1,9 +1,9 @@
 using LeaveRequestApi.Dtos;
+using LeaveRequestApi.Models;
 using LeaveRequestApi.Repositories;
 using LeaveRequestApi.Services;
 using Microsoft.AspNetCore.Mvc;
 using LeaveRequestEntity = LeaveRequestApi.Models.LeaveRequest;
-using LeaveRequestApi.Models;
 
 namespace LeaveRequestApi.Controllers;
 
@@ -23,29 +23,29 @@ public class LeaveRequestsController : ControllerBase
     {
         if (request.EndDate < request.StartDate)
         {
-            return BadRequest("End date cannot be earlier than start date.");
+            return BadRequestProblem("End date cannot be earlier than start date.");
         }
 
         if (!await _leaveRepository.EmployeeExistsAsync(request.EmployeeId))
         {
-            return NotFound($"Employee {request.EmployeeId} was not found.");
+            return NotFoundProblem($"Employee {request.EmployeeId} was not found.");
         }
 
         var balance = await _leaveRepository.GetBalanceAsync(request.EmployeeId);
         if (balance is null)
         {
-            return BadRequest("Employee does not have a leave balance record.");
+            return BadRequestProblem("Employee does not have a leave balance record.");
         }
 
         if (!LeaveRules.HasEnoughBalance(balance.RemainingLeaveDays, request.StartDate, request.EndDate))
         {
-            return BadRequest("Insufficient leave balance.");
+            return BadRequestProblem("Insufficient leave balance.");
         }
 
         var existingRequests = await _leaveRepository.GetRequestsByEmployeeAsync(request.EmployeeId);
         if (LeaveRules.HasOverlap(existingRequests, request.StartDate, request.EndDate))
         {
-            return Conflict("Leave request overlaps with an existing pending or approved request.");
+            return ConflictProblem("Leave request overlaps with an existing pending or approved request.");
         }
 
         var leaveRequest = new LeaveRequestEntity
@@ -68,18 +68,18 @@ public class LeaveRequestsController : ControllerBase
         var leaveRequest = await _leaveRepository.GetRequestByIdAsync(id);
         if (leaveRequest is null)
         {
-            return NotFound($"Leave request with ID {id} was not found.");
+            return NotFoundProblem($"Leave request with ID {id} was not found.");
         }
 
         if (!LeaveRules.CanBeDecided(leaveRequest.Status))
         {
-            return Conflict("Leave request has already been decided.");
+            return ConflictProblem("Leave request has already been decided.");
         }
 
         var balance = await _leaveRepository.GetBalanceAsync(leaveRequest.EmployeeId);
         if (balance is null || !LeaveRules.HasEnoughBalance(balance.RemainingLeaveDays, leaveRequest.StartDate, leaveRequest.EndDate))
         {
-            return Conflict("Leave balance no longer covers this leave request.");
+            return ConflictProblem("Leave balance no longer covers this leave request.");
         }
 
         var days = LeaveRules.CountDays(leaveRequest.StartDate, leaveRequest.EndDate);
@@ -99,12 +99,12 @@ public class LeaveRequestsController : ControllerBase
         var leaveRequest = await _leaveRepository.GetRequestByIdAsync(id);
         if (leaveRequest is null)
         {
-            return NotFound($"Leave request with ID {id} was not found.");
+            return NotFoundProblem($"Leave request with ID {id} was not found.");
         }
 
         if (!LeaveRules.CanBeDecided(leaveRequest.Status))
         {
-            return Conflict("Leave request has already been decided.");
+            return ConflictProblem("Leave request has already been decided.");
         }
 
         leaveRequest.Status = LeaveStatus.Rejected;
@@ -124,6 +124,30 @@ public class LeaveRequestsController : ControllerBase
 
         return Ok(response);
     }
+
+    private BadRequestObjectResult BadRequestProblem(string detail) =>
+        BadRequest(new ProblemDetails
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Bad Request",
+            Detail = detail
+        });
+
+    private NotFoundObjectResult NotFoundProblem(string detail) =>
+        NotFound(new ProblemDetails
+        {
+            Status = StatusCodes.Status404NotFound,
+            Title = "Not Found",
+            Detail = detail
+        });
+
+    private ConflictObjectResult ConflictProblem(string detail) =>
+        Conflict(new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = "Conflict",
+            Detail = detail
+        });
 
     private static LeaveRequestResponse MapToResponse(LeaveRequestEntity leaveRequest)
     {
