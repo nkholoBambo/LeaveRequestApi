@@ -2,6 +2,7 @@ using Scalar.AspNetCore;
 using LeaveRequestApi.Data;
 using Microsoft.EntityFrameworkCore;
 using LeaveRequestApi.Repositories;
+using LeaveRequestApi.Handlers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +14,8 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<LeaveDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("LeaveDb")));
 builder.Services.AddScoped<ILeaveRepository, LeaveRepository>();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
 
@@ -22,6 +25,8 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
+
+app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 
