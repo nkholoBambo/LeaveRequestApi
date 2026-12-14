@@ -11,5 +11,6 @@ public interface ILeaveRepository
     Task<IEnumerable<LeaveRequest>> GetRequestsByEmployeeAsync(int employeeId);
     Task<LeaveRequest?> GetRequestByIdAsync(int requestId);
     Task SaveChangesAsync();
+    Task<List<LeaveRequest>> GetRequestsAsync(int? employeeId, LeaveStatus? status);
 
 }

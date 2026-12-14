@@ -48,4 +48,25 @@ public class FakeLeaveRepository : ILeaveRepository
         SaveChangesCallCount++;
         return Task.CompletedTask;
     }
+
+    public Task<List<LeaveRequest>> GetRequestsAsync(int? employeeId, LeaveStatus? status)
+    {
+        var query = Requests.AsEnumerable();
+
+        if (employeeId.HasValue)
+        {
+            query = query.Where(r => r.EmployeeId == employeeId.Value);
+        }
+
+        if (status.HasValue)
+        {
+            query = query.Where(r => r.Status == status.Value);
+        }
+
+        var results = query
+            .OrderBy(r => r.LeaveRequestId)
+            .ToList();
+
+        return Task.FromResult(results);
+    }
 }

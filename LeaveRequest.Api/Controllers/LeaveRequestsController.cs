@@ -135,4 +135,21 @@ public class LeaveRequestsController : ControllerBase
 
         return Ok(response);
     }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<LeaveRequestResponse>>> GetAll(int? employeeId, LeaveStatus? status)
+    {
+        var leaveRequests = await _leaveRepository.GetRequestsAsync(employeeId, status);
+
+        var response = leaveRequests.Select(lr => new LeaveRequestResponse()
+        {
+            LeaveRequestId = lr.LeaveRequestId,
+            EmployeeId = lr.EmployeeId,
+            StartDate = lr.StartDate,
+            EndDate = lr.EndDate,
+            Status = lr.Status.ToString()
+        });
+
+        return Ok(response);
+    }
 }

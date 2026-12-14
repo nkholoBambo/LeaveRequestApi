@@ -37,6 +37,58 @@ public class LeaveRequestsControllerTests
         return (controller, fakeRepo, request);
     }
 
+    private static (LeaveRequestsController controller, FakeLeaveRepository fakeRepo) CreateListScenario()
+    {
+        var fakeRepo = new FakeLeaveRepository();
+        
+        var request1 = new LeaveRequestEntity
+        {
+            LeaveRequestId = 1,
+            EmployeeId = 1,
+            StartDate = new DateOnly(2026, 12, 1),
+            EndDate = new DateOnly(2026, 12, 3),
+            Status = LeaveStatus.Pending
+        };
+        var request2 = new LeaveRequestEntity
+        {
+            LeaveRequestId = 2,
+            EmployeeId = 1,
+            StartDate = new DateOnly(2026, 12, 5),
+            EndDate = new DateOnly(2026, 12, 7),
+            Status = LeaveStatus.Approved
+        };
+        var request3 = new LeaveRequestEntity
+        {
+            LeaveRequestId = 3,
+            EmployeeId = 1,
+            StartDate = new DateOnly(2026, 12, 10),
+            EndDate = new DateOnly(2026, 12, 12),
+            Status = LeaveStatus.Rejected
+        };
+        var request4 = new LeaveRequestEntity
+        {
+            LeaveRequestId = 4,
+            EmployeeId = 2,
+            StartDate = new DateOnly(2026, 12, 1),
+            EndDate = new DateOnly(2026, 12, 3),
+            Status = LeaveStatus.Pending
+        };
+        var request5 = new LeaveRequestEntity
+        {
+            LeaveRequestId = 5,
+            EmployeeId = 2,
+            StartDate = new DateOnly(2026, 12, 5),
+            EndDate = new DateOnly(2026, 12, 7),
+            Status = LeaveStatus.Approved
+        };
+        fakeRepo.Requests.Add(request1);
+        fakeRepo.Requests.Add(request2);
+        fakeRepo.Requests.Add(request3);
+        fakeRepo.Requests.Add(request4);
+        fakeRepo.Requests.Add(request5);
+        return (new LeaveRequestsController(fakeRepo), fakeRepo);
+    }
+
     private static int GetBalance(FakeLeaveRepository fakeRepo, int employeeId = 1) =>
         fakeRepo.Balances.Single(b => b.EmployeeId == employeeId).RemainingLeaveDays;
 
@@ -450,4 +502,54 @@ public class LeaveRequestsControllerTests
         Assert.Equal(0, GetBalance(fakeRepo));
         Assert.Equal(1, fakeRepo.SaveChangesCallCount);
     }
+
+
+    [Theory]
+    // Case 1: With no employeeId or status filter applied, all five stored requests match
+    [InlineData(null, null, new[] { 1, 2, 3, 4, 5 })]
+    // Case 2: Only requests belonging to Employee 1 match
+    [InlineData(1, null, new[] { 1, 2, 3 })]
+    // Case 3: Only requests belonging to Employee 2 match
+    [InlineData(2, null, new[] { 4, 5 })]
+    // Case 4: Pending requests for both Employee 1 and Employee 2 match
+    [InlineData(null, LeaveStatus.Pending, new[] { 1, 4 })]
+    // Case 5: Only the Approved request belonging to Employee 1 matches
+    [InlineData(1, LeaveStatus.Approved, new[] { 2 })]
+    // Case 6: Employee 2 has no Rejected requests, so an empty list is returned
+    [InlineData(2, LeaveStatus.Rejected, new int[] { })]
+    // Case 7: No requests match Employee 3, so an empty list is returned
+    [InlineData(3, null, new int[] { })]
+    public async Task GetAll_ReturnsExpectedRequestIds_ForFilterCombination(
+    int? employeeId,
+    LeaveStatus? status,
+    int[] expectedIds)
+    {
+        var (controller, _) = CreateListScenario();
+
+        var actionResult = await controller.GetAll(employeeId, status);
+
+        var okResult = Assert.IsType<OkObjectResult>(actionResult.Result);
+        var items = Assert.IsAssignableFrom<IEnumerable<LeaveRequestResponse>>(okResult.Value);
+        var actualIds = items.Select(r => r.LeaveRequestId);
+        Assert.Equal(expectedIds, actualIds);
+    }
+
+    [Fact]
+    public async Task GetAll_MapsLeaveRequestFieldsAccurately_WhenFilteredByEmployeeAndStatus()
+    {
+        var (controller, _) = CreateListScenario();
+
+        var actionResult = await controller.GetAll(1, LeaveStatus.Approved);
+
+        var okResult = Assert.IsType<OkObjectResult>(actionResult.Result);
+        var items = Assert.IsAssignableFrom<IEnumerable<LeaveRequestResponse>>(okResult.Value);
+        var response = Assert.Single(items);
+
+        Assert.Equal(2, response.LeaveRequestId);
+        Assert.Equal(1, response.EmployeeId);
+        Assert.Equal(new DateOnly(2026, 12, 5), response.StartDate);
+        Assert.Equal(new DateOnly(2026, 12, 7), response.EndDate);
+        Assert.Equal("Approved", response.Status);
+    }
+
 }

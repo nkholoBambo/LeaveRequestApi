@@ -46,5 +46,26 @@ namespace LeaveRequestApi.Repositories
         {
             await _context.SaveChangesAsync();
         }
+
+
+        public async Task<List<LeaveRequest>> GetRequestsAsync(int? employeeId, LeaveStatus? status)
+        {
+            var query = _context.LeaveRequests.AsQueryable();
+
+            if (employeeId.HasValue)
+            {
+                query = query.Where(r => r.EmployeeId == employeeId.Value);
+            }
+
+            if (status.HasValue)
+            {
+                query = query.Where(r => r.Status == status.Value);
+            }
+
+            return await query
+                .OrderBy(r => r.LeaveRequestId)
+                .AsNoTracking()
+                .ToListAsync();
+        }
     }
 }
