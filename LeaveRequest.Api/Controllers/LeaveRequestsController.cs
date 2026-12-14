@@ -141,17 +141,22 @@ public class LeaveRequestsController : ControllerBase
     {
         var leaveRequests = await _leaveRepository.GetRequestsAsync(employeeId, status);
 
-        var response = leaveRequests.Select(lr => new LeaveRequestResponse()
-        {
-            LeaveRequestId = lr.LeaveRequestId,
-            EmployeeId = lr.EmployeeId,
-            StartDate = lr.StartDate,
-            EndDate = lr.EndDate,
-            Status = lr.Status.ToString()
-        });
+        var response = leaveRequests.Select(MapToResponse);
 
-        
+
 
         return Ok(response);
+    }
+
+    private static LeaveRequestResponse MapToResponse(LeaveRequestEntity leaveRequest)
+    {
+        return new LeaveRequestResponse
+        {
+            LeaveRequestId = leaveRequest.LeaveRequestId,
+            EmployeeId = leaveRequest.EmployeeId,
+            StartDate = leaveRequest.StartDate,
+            EndDate = leaveRequest.EndDate,
+            Status = leaveRequest.Status.ToString()
+        };
     }
 }
