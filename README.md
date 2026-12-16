@@ -9,7 +9,7 @@
 ## Tech Stack
 - C#
 - .NET 10
-- SQL Server
+- SQL Server (in-memory SQLite used for repository tests)
 - EF Core
 - ASP.NET Core
 - Scalar
@@ -44,8 +44,14 @@
 - Invalid or unrecognized status values and malformed date formats (such as invalid `DateOnly` values) return `400` responses before business logic runs.
 
 ## Known Limitations
-- `GlobalExceptionHandler` and the Entity Framework Core repository queries in `LeaveRepository` do not currently have automated unit or integration tests (verified manually during development).
+- `LeaveRepository` queries are tested against an in-memory SQLite database rather than SQL Server, so behavior or edge cases specific to SQL Server are not covered.
+- `GlobalExceptionHandler` does not currently have automated unit or integration tests (verified manually during development).
 - `DateOnly` inputs are not checked against a lower or upper date range, so extreme dates (such as a request in year `1`) would still be accepted if they pass other rules.
 
 ## Status
 - Day 1: design and repo setup
+- Day 8: error handling, validation, and consistent `ProblemDetails` responses
+- Day 9: `LeaveRepository` tests against in-memory SQLite and `!=` mutation check
+
+# Day 9
+- Added `LeaveRepositoryTests` using an in-memory SQLite helper (`TestDatabase`) that keeps one `SqliteConnection` open for the test lifetime and creates fresh `LeaveDbContext` instances to verify persistence.
