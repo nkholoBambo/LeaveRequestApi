@@ -8,14 +8,15 @@ namespace LeaveRequestApi.Tests.Repositories;
 
 public class LeaveRepositoryTests
 {
-    // 1. GetRequestsAsync (7 filter combinations, asserted in order)
+    // 1. GetRequestsAsync (8 filter combinations, asserted in order)
     [Theory]
     [InlineData(null, null, new[] { 1, 2, 3, 4, 5 })] // No filters -> all 5 seeded requests in order
     [InlineData(1, null, new[] { 1, 2, 3 })] // Filter by employee 1 -> only employee 1's requests
+    [InlineData(2, null, new[] { 4, 5 })] // Filter by employee 2 -> only employee 2's requests
     [InlineData(null, LeaveStatus.Pending, new[] { 1, 4 })] // Filter by Pending -> pending requests across employees
     [InlineData(1, LeaveStatus.Approved, new[] { 2 })] // Employee 1 + Approved -> only request 2 matches both
     [InlineData(99, null, new int[0])] // Non-existent employee -> empty result
-    [InlineData(null, LeaveStatus.Rejected, new int[] {3})] // Status with no seeded rows -> empty result
+    [InlineData(null, LeaveStatus.Rejected, new[] { 3 })] // Rejected across all employees -> only request 3
     [InlineData(2, LeaveStatus.Rejected, new int[0])] // Employee 2 has no Rejected request -> empty result
     public async Task GetRequestsAsync_AppliesFiltersAsExpected(
         int? employeeId,

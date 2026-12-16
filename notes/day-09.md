@@ -19,3 +19,4 @@
 3. The same != mutation in GetRequestsAsync that passed all 51 fake-backed tests on Day 7 caused failures here once real SQL ran.
 4. Using SQLite in memory still doesn't prove SQL Server-specific behavior or cover GlobalExceptionHandler with automated tests.
 5. Day 9 gave me real confidence in the repository layer while keeping what's untested honest.
+6. When a test fails, I decide whether the code or the test is wrong by going back to my hand-calculated list, and I write the comment after I understand the row.
