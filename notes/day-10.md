@@ -20,10 +20,11 @@
 - Your migrations: the in-memory database is built from your model with EnsureCreated, which skips the migration files completely. A mistake in a migration wouldn't show up in any of the tests.
 
 
-## Notes
+# Day 10 Notes
 
-- Finished Day 10 for LeaveRequestApi by adding `database/seed.sql` and wiring `docs/images/create-201.png` and `docs/images/conflict-409.png` into `README.md`.
-- Verified the setup steps and confirmed the README clearly covers prerequisites, connection-string shape, migrations, seeding, and `/scalar`.
-- Kept error/test documentation honest: `ProblemDetails` responses, 75 xUnit tests (including SQLite repository tests), and SQL Server vs. SQLite limitations.
-- Cropped screenshots to the request/response panes without machine names or private details.
-- Ready to commit and push with `appsettings.Development.json` still ignored and `git status` clean.
+- Added `database/seed.sql` and wired `docs/images/create-201.png` and `docs/images/conflict-409.png` into `README.md` with cropped screenshots free of machine names or private details.
+- Verified README coverage for prerequisites, connection-string shape, migrations, seeding, `/scalar`, `ProblemDetails` error responses, 75 xUnit tests (including SQLite repository tests), and SQL Server vs. SQLite limitations.
+- Cloned `LeaveRequestApi` into a scratch folder (`lra-check`), built it, and ran `dotnet test` with all 75 tests passing.
+- Verified `dotnet ef database update` created `LeaveRequestDbCheck` and applied `InitialCreate` using the `LeaveDb` connection string key in `appsettings.Development.json` (git-ignored).
+- Caught two dry-run setup rough edges: `sqlcmd` with ODBC Driver 18 required `-C` for local TLS trust, and `USE LeaveRequestDb;` in `database/seed.sql` switched context to `LeaveRequestDb` instead of `LeaveRequestDbCheck`.
+- Removed `lra-check` and dropped `LeaveRequestDbCheck` after confirming GitHub rendering.
