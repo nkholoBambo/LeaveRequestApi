@@ -1,6 +1,3 @@
-USE LeaveRequestDb;
-GO
-
 IF NOT EXISTS (SELECT 1 FROM Employees WHERE Email = 'alex.example@example.com')
 BEGIN
     INSERT INTO Employees (FirstName, LastName, Email, Department)
