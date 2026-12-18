@@ -21,12 +21,17 @@ A REST API built with ASP.NET Core and Entity Framework Core for managing employ
    git clone [https://github.com/nkholoBambo/LeaveRequestApi.git](https://github.com/nkholoBambo/LeaveRequestApi.git)
    cd LeaveRequestApi
    ```
-3. **Configure local settings:** Create `LeaveRequest.Api/appsettings.Development.json` with your connection string shape and a placeholder server name (for example, `Server=localhost\\SQLEXPRESS;Database=LeaveRequestDb;Trusted_Connection=True;TrustServerCertificate=True;`). This file is git-ignored on purpose so local connection details aren't committed.
+3. **Configure local settings:** Create `LeaveRequest.Api/appsettings.Development.json` using the `LeaveDb` connection string key and a placeholder server name (for example, `Server=YOUR_SERVER\\SQLEXPRESS;Database=LeaveRequestDb;Integrated Security=True;TrustServerCertificate=True;`). This file is git-ignored on purpose so local connection details aren't committed.
 4. **Apply migrations:**
    ```powershell
    dotnet ef database update --project LeaveRequest.Api
    ```
-5. **Seed sample data:** Run `database/seed.sql` against `LeaveRequestDb` to add two sample employees with 5 leave days each.
+5. **Seed sample data:** Choose the target database explicitly instead of letting the script switch context:
+   * With `sqlcmd` (pass `-C` to trust the local certificate on ODBC Driver 18):
+     ```powershell
+     sqlcmd -S YOUR_SERVER\SQLEXPRESS -d LeaveRequestDb -C -i database\seed.sql
+     ```
+   * Or in SSMS: select `LeaveRequestDb` in the database dropdown first, then execute `database/seed.sql`.
 6. **Run the API:**
    ```powershell
    dotnet run --project LeaveRequest.Api
@@ -58,14 +63,14 @@ Any endpoint can also return a `500` on an unhandled failure.
 
 ## Error Responses
 
-Every error response uses the `ProblemDetails` shape, a `500` never exposes internal stack traces or exception details, and an unknown status or badly formatted date returns `400`. Replace the `detail` placeholder below with the exact text from `docs/images/conflict-409.png` (and do not include a null `"errors"` field):
+Every error response uses the `ProblemDetails` shape, a `500` never exposes internal stack traces or exception details, and an unknown status or badly formatted date returns `400`:
 
 ```json
 {
   "type": "[https://tools.ietf.org/html/rfc9110#section-15.5.10](https://tools.ietf.org/html/rfc9110#section-15.5.10)",
   "title": "Conflict",
   "status": 409,
-  "detail": "<exact detail string from conflict-409.png>"
+  "detail": "Leave request has already been decided"
 }
 ```
 
@@ -92,4 +97,3 @@ The suite has 75 tests: controller tests backed by a fake repository, business r
 * The global exception handler has no automated test.
 * Date ranges are not bounded against a calendar/year ceiling.
 * Concurrency/locking under simultaneous requests is not yet guarded.
-```
