@@ -70,7 +70,7 @@ Every error response uses the `ProblemDetails` shape, a `500` never exposes inte
   "type": "[https://tools.ietf.org/html/rfc9110#section-15.5.10](https://tools.ietf.org/html/rfc9110#section-15.5.10)",
   "title": "Conflict",
   "status": 409,
-  "detail": "Leave request has already been decided"
+  "detail": "Leave request has already been decided."
 }
 ```
 
@@ -80,7 +80,7 @@ Every error response uses the `ProblemDetails` shape, a `500` never exposes inte
 dotnet test
 ```
 
-The suite has 75 tests: controller tests backed by a fake repository, business rule/validation tests, and repository tests against in-memory SQLite.
+The test suite covers controller tests backed by a fake repository, business rule and validation tests, and repository tests against in-memory SQLite.
 
 ## Project Structure
 
