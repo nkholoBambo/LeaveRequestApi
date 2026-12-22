@@ -50,7 +50,7 @@ namespace LeaveRequestApi.Repositories
 
         public async Task<List<LeaveRequest>> GetRequestsAsync(int? employeeId, LeaveStatus? status)
         {
-            var query = _context.LeaveRequests.AsQueryable();
+            var query = _context.LeaveRequests.AsNoTracking();
 
             if (employeeId.HasValue)
             {
@@ -64,7 +64,6 @@ namespace LeaveRequestApi.Repositories
 
             return await query
                 .OrderBy(r => r.LeaveRequestId)
-                .AsNoTracking()
                 .ToListAsync();
         }
     }
