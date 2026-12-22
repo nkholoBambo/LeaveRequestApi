@@ -77,7 +77,12 @@ public class LeaveRequestsController : ControllerBase
         }
 
         var balance = await _leaveRepository.GetBalanceAsync(leaveRequest.EmployeeId);
-        if (balance is null || !LeaveRules.HasEnoughBalance(balance.RemainingLeaveDays, leaveRequest.StartDate, leaveRequest.EndDate))
+        if (balance is null)
+        {
+            return ConflictProblem("Employee has no leave balance record.");
+        }
+
+        if (!LeaveRules.HasEnoughBalance(balance.RemainingLeaveDays, leaveRequest.StartDate, leaveRequest.EndDate))
         {
             return ConflictProblem("Leave balance no longer covers this leave request.");
         }

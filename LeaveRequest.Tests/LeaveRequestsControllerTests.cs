@@ -557,4 +557,22 @@ public class LeaveRequestsControllerTests
         Assert.Equal(new DateOnly(2026, 12, 7), response.EndDate);
         Assert.Equal("Approved", response.Status);
     }
+
+    [Fact]
+    public async Task Approve_WhenBalanceRecordMissing_ReturnsConflictWithoutSaving()
+    {
+        var (controller, fakeRepo, request) = CreateScenario(1);
+        fakeRepo.Balances.Clear();
+
+        var result = await controller.Approve(request.LeaveRequestId);
+
+        var conflict = Assert.IsType<ConflictObjectResult>(result.Result);
+        var problem = Assert.IsType<ProblemDetails>(conflict.Value);
+        Assert.Contains("no leave balance", problem.Detail, StringComparison.OrdinalIgnoreCase);
+
+        var updated = await fakeRepo.GetRequestByIdAsync(request.LeaveRequestId);
+        Assert.NotNull(updated);
+        Assert.Equal(LeaveStatus.Pending, updated.Status);
+        Assert.Equal(0, fakeRepo.SaveChangesCallCount);
+    }
 }
