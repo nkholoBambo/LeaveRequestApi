@@ -4,6 +4,7 @@ A REST API built with ASP.NET Core and Entity Framework Core for managing employ
 
 ## Tech Stack
 
+* C#
 * .NET 10 / ASP.NET Core Web API
 * Entity Framework Core
 * SQL Server / SQL Server Express / LocalDB
