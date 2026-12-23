@@ -1,5 +1,7 @@
 # Leave Request API
 
+[![CI](https://github.com/nkholoBambo/LeaveRequestApi/actions/workflows/ci.yml/badge.svg)](https://github.com/nkholoBambo/LeaveRequestApi/actions/workflows/ci.yml)
+
 A REST API built with ASP.NET Core and Entity Framework Core for managing employee leave requests and leave balances. Employees use it to submit leave requests, while managers use it to approve or reject pending requests.
 
 ## Tech Stack
